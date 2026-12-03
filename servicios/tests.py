@@ -1,7 +1,8 @@
 
 from decimal import Decimal
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Permission
+from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase, RequestFactory
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.urls import reverse
@@ -139,7 +140,6 @@ class CarritoTests(TestCase):
 
     def test_visitante_no_puede_ver_carrito(self):
         respuesta = self.client.get(reverse("ver_carrito"))
-
         self.comprobar_redireccion_login(respuesta)
 
     def test_visitante_no_puede_agregar_servicio(self):
@@ -297,6 +297,20 @@ class CRUDServiciosTests(TestCase):
             password="ClavePrueba123",
             is_staff=True
         )
+
+        content_type = ContentType.objects.get_for_model(Servicio)
+
+        permisos = Permission.objects.filter(
+            content_type=content_type,
+            codename__in=[
+                "view_servicio",
+                "add_servicio",
+                "change_servicio",
+                "delete_servicio",
+            ]
+        )
+
+        self.admin.user_permissions.set(permisos)
 
     def test_administracion_requiere_inicio_sesion(self):
         respuesta = self.client.get(

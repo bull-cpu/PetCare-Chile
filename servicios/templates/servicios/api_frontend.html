@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetCare Chile - Servicios</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f8f4;
+            color: #263b30;
+        }
+
+        header {
+            background: #198754;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+        }
+
+        button {
+            padding: 11px 17px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            color: white;
+            background: #198754;
+            margin: 4px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .eliminar {
+            background: #dc3545;
+        }
+
+        .editar {
+            background: #0d6efd;
+        }
+
+        .servicios {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+        }
+
+        .servicio {
+            border: 1px solid #ddd;
+            padding: 18px;
+            border-radius: 10px;
+        }
+
+        .precio {
+            color: #198754;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        #mensaje {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>PetCare Chile</h1>
+    <p>Administración de servicios mediante API REST</p>
+</header>
+
+<main>
+
+    <section class="panel">
+        <h2>Autenticación</h2>
+
+        <label>Usuario</label>
+        <input type="text" id="usuario" placeholder="Nombre de usuario">
+
+        <label>Contraseña</label>
+        <input type="password" id="password" placeholder="Contraseña">
+
+        <button onclick="iniciarSesion()">Iniciar sesión</button>
+        <button onclick="cerrarSesion()" style="background:#6c757d">
+            Cerrar sesión
+        </button>
+
+        <p id="mensaje"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Registrar servicio</h2>
+
+        <form id="formServicio">
+            <label>Categoría</label>
+            <select id="categoria" required>
+                <option value="1">Veterinaria</option>
+                <option value="2">Peluquería</option>
+                <option value="3">Hospedaje</option>
+                <option value="4">Paseos</option>
+            </select>
+
+            <label>Código</label>
+            <input type="text" id="codigo" required>
+
+            <label>Nombre</label>
+            <input type="text" id="nombre" required>
+
+            <label>Descripción</label>
+            <textarea id="descripcion" required></textarea>
+
+            <label>Precio</label>
+            <input type="number" id="precio" min="0" required>
+
+            <button type="submit">Crear servicio</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Servicios registrados</h2>
+
+        <button onclick="cargarServicios()">Actualizar listado</button>
+
+        <div id="servicios" class="servicios"></div>
+    </section>
+
+</main>
+
+<script>
+    const API = "/api/servicios/";
+
+    let token = "";
+    let serviciosActuales = [];
+
+    function mostrarMensaje(texto, error = false) {
+        const mensaje = document.getElementById("mensaje");
+        mensaje.textContent = texto;
+        mensaje.style.color = error ? "#dc3545" : "#198754";
+    }
+
+    async function iniciarSesion() {
+        const username = document.getElementById("usuario").value;
+        const password = document.getElementById("password").value;
+
+        try {
+            const respuesta = await fetch("/api/token/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ username, password })
+            });
+
+            const datos = await respuesta.json();
+
+            if (!respuesta.ok) {
+                throw new Error("Usuario o contraseña incorrectos");
+            }
+
+            token = datos.access;
+
+            mostrarMensaje("Sesión iniciada correctamente.");
+            cargarServicios();
+
+        } catch (error) {
+            mostrarMensaje(error.message, true);
+        }
+    }
+
+    function cerrarSesion() {
+        token = "";
+        document.getElementById("password").value = "";
+        mostrarMensaje("Sesión cerrada.");
+        document.getElementById("servicios").innerHTML = "";
+    }
+
+    async function cargarServicios() {
+        try {
+            const respuesta = await fetch(API, {
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            });
+
+            if (!respuesta.ok) {
+                throw new Error("No se pudieron cargar los servicios. Inicia sesión.");
+            }
+
+            const datos = await respuesta.json();
+            serviciosActuales = datos.results || datos;
+
+            mostrarServicios();
+
+        } catch (error) {
+            mostrarMensaje(error.message, true);
+        }
+    }
+
+    function mostrarServicios() {
+        const contenedor = document.getElementById("servicios");
+        contenedor.innerHTML = "";
+
+        serviciosActuales.forEach(servicio => {
+            const tarjeta = document.createElement("div");
+            tarjeta.className = "servicio";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = servicio.nombre;
+
+            const descripcion = document.createElement("p");
+            descripcion.textContent = servicio.descripcion;
+
+            const precio = document.createElement("p");
+            precio.className = "precio";
+            precio.textContent = "$" + Number(servicio.precio).toLocaleString("es-CL");
+
+            const categoria = document.createElement("p");
+            categoria.textContent = servicio.categoria_nombre;
+
+            tarjeta.append(titulo, descripcion, categoria, precio);
+
+            const editar = document.createElement("button");
+            editar.className = "editar";
+            editar.textContent = "Editar";
+            editar.onclick = () => modificarServicio(servicio);
+
+            const eliminar = document.createElement("button");
+            eliminar.className = "eliminar";
+            eliminar.textContent = "Eliminar";
+            eliminar.onclick = () => eliminarServicio(servicio.id);
+
+            tarjeta.append(editar, eliminar);
+            contenedor.appendChild(tarjeta);
+        });
+    }
+
+    document.getElementById("formServicio").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const servicio = {
+            categoria: Number(document.getElementById("categoria").value),
+            codigo: document.getElementById("codigo").value,
+            nombre: document.getElementById("nombre").value,
+            descripcion: document.getElementById("descripcion").value,
+            precio: document.getElementById("precio").value,
+            estado: "disponible",
+            activo: true
+        };
+
+        try {
+            const respuesta = await fetch(API, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify(servicio)
+            });
+
+            if (!respuesta.ok) {
+                const error = await respuesta.json();
+                throw new Error(JSON.stringify(error));
+            }
+
+            alert("Servicio creado correctamente.");
+            this.reset();
+            cargarServicios();
+
+        } catch (error) {
+            alert("No se pudo crear: " + error.message);
+        }
+    });
+
+    async function modificarServicio(servicio) {
+        const nombre = prompt("Nuevo nombre:", servicio.nombre);
+
+        if (nombre === null || !nombre.trim()) return;
+
+        const precio = prompt("Nuevo precio:", servicio.precio);
+
+        if (precio === null || precio.trim() === "" || Number(precio) < 0) return;
+
+        try {
+            const respuesta = await fetch(API + servicio.id + "/", {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify({
+                    nombre: nombre.trim(),
+                    precio: precio
+                })
+            });
+
+            if (!respuesta.ok) {
+                throw new Error("No tienes permiso para modificar este servicio.");
+            }
+
+            alert("Servicio modificado correctamente.");
+            cargarServicios();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function eliminarServicio(id) {
+        if (!confirm("¿Estás seguro de eliminar este servicio?")) return;
+
+        try {
+            const respuesta = await fetch(API + id + "/", {
+                method: "DELETE",
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            });
+
+            if (!respuesta.ok) {
+                throw new Error("No tienes permiso para eliminar este servicio.");
+            }
+
+            alert("Servicio eliminado correctamente.");
+            cargarServicios();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+</script>
+
+</body>
+</html>

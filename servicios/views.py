@@ -213,7 +213,10 @@ def vaciar_carrito(request):
 
 # Administración de servicios: solo personal autorizado.
 @login_required
-@user_passes_test(lambda usuario: usuario.is_staff, login_url="login")
+@user_passes_test(
+    lambda usuario: usuario.has_perm("servicios.view_servicio"),
+    login_url="login"
+)
 def administrar_servicios(request):
     servicios = Servicio.objects.select_related(
         "categoria"
@@ -227,7 +230,10 @@ def administrar_servicios(request):
 
 
 @login_required
-@user_passes_test(lambda usuario: usuario.is_staff, login_url="login")
+@user_passes_test(
+    lambda usuario: usuario.has_perm("servicios.add_servicio"),
+    login_url="login"
+)
 def crear_servicio(request):
     if request.method == "POST":
         form = ServicioForm(request.POST, request.FILES)
@@ -253,7 +259,10 @@ def crear_servicio(request):
 
 
 @login_required
-@user_passes_test(lambda usuario: usuario.is_staff, login_url="login")
+@user_passes_test(
+    lambda usuario: usuario.has_perm("servicios.change_servicio"),
+    login_url="login"
+)
 def editar_servicio(request, servicio_id):
     servicio = get_object_or_404(Servicio, id=servicio_id)
 
@@ -285,7 +294,10 @@ def editar_servicio(request, servicio_id):
 
 
 @login_required
-@user_passes_test(lambda usuario: usuario.is_staff, login_url="login")
+@user_passes_test(
+    lambda usuario: usuario.has_perm("servicios.delete_servicio"),
+    login_url="login"
+)
 def eliminar_servicio(request, servicio_id):
     servicio = get_object_or_404(Servicio, id=servicio_id)
 
